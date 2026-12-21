@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สแกน QR แฟ้มจัดซื้อยา</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7fa;color:#342b35;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}.wrap{max-width:640px;margin:auto;padding:18px}.card{background:#fff;border:1px solid #e8dfe7;border-radius:18px;padding:18px;margin-top:16px}h1{font-size:22px;color:#674d65;margin:4px 0 8px}.muted{color:#776d77;font-size:14px;line-height:1.5}#reader{width:100%;margin-top:14px}button{border:0;border-radius:12px;padding:13px 16px;background:#765a73;color:white;font-size:16px;font-weight:600;width:100%;margin-top:12px}#status{margin-top:12px;padding:12px;border-radius:10px;background:#f2edf2;line-height:1.5}a{color:#765a73}
+</style>
+</head>
+<body><main class="wrap"><section class="card">
+<h1>สแกน QR แฟ้มถัดไป</h1>
+<div class="muted">อนุญาตให้ใช้กล้อง แล้วหันกล้องไปที่ QR Code ระบบจะเปิดหน้าแฟ้มให้อัตโนมัติ ไม่ต้องถ่ายรูป</div>
+<div id="reader"></div>
+<div id="status">กำลังเตรียมกล้อง...</div>
+<button id="back" type="button" onclick="goBack()">กลับไปหน้าก่อนหน้า</button>
+</section></main>
+<script>
+const params=new URLSearchParams(location.search);
+const returnBase=params.get('return')||'';
+let scanner=null,done=false;
+function extractFileId(raw){try{const u=new URL(raw);const id=u.searchParams.get('id');if(id&&/^F\d{3}$/i.test(id))return id.toUpperCase();}catch(e){}const m=String(raw).match(/\bF\d{3}\b/i);return m?m[0].toUpperCase():'';}
+function onScanSuccess(decodedText){if(done)return;const id=extractFileId(decodedText);if(!id)return;done=true;document.getElementById('status').textContent='อ่านรหัส '+id+' สำเร็จ กำลังเปิดแฟ้ม...';if(scanner){scanner.stop().catch(()=>{});}if(!returnBase){document.getElementById('status').textContent='ไม่พบที่อยู่หน้าแฟ้มปลายทาง กรุณากลับไปเริ่มจากปุ่มสแกนในระบบ';return;}const target=new URL(returnBase);target.search='';target.hash='';target.searchParams.set('id',id);location.replace(target.toString());}
+function goBack(){if(returnBase){location.replace(returnBase);}else{history.back();}}
+async function start(){if(!window.Html5Qrcode){document.getElementById('status').textContent='โหลดระบบสแกนไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต';return;}try{scanner=new Html5Qrcode('reader');const cams=await Html5Qrcode.getCameras();if(!cams||!cams.length)throw new Error('ไม่พบกล้อง');let cam=cams.find(c=>/back|rear|environment/i.test(c.label))||cams[cams.length-1];await scanner.start(cam.id,{fps:12,qrbox:(w,h)=>{const z=Math.floor(Math.min(w,h)*.78);return{width:z,height:z};},aspectRatio:1.0},onScanSuccess,()=>{});document.getElementById('status').textContent='กล้องพร้อมใช้งาน — เล็งไปที่ QR Code ได้เลย';}catch(e){document.getElementById('status').textContent='เปิดกล้องไม่ได้: '+(e&&e.message?e.message:String(e))+' กรุณาอนุญาตกล้องใน Safari และเปิดผ่าน HTTPS';}}
+start();
+</script></body></html>
